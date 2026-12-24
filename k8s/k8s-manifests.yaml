@@ -1,0 +1,71 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: supplymind-prod
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: supplymind-backend
+  namespace: supplymind-prod
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: supplymind-backend
+  template:
+    metadata:
+      labels:
+        app: supplymind-backend
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/ouerfelli1/supplymind-backend:latest
+          ports:
+            - containerPort: 8000
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "2000m"
+              memory: "3Gi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: supplymind-backend-svc
+  namespace: supplymind-prod
+spec:
+  selector:
+    app: supplymind-backend
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: supplymind-ingress
+  namespace: supplymind-prod
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+spec:
+  rules:
+    - host: supplymind.local
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: supplymind-backend-svc
+                port:
+                  number: 8000
