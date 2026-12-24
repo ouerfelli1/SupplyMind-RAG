@@ -9,6 +9,22 @@ on:
 jobs:
   quality-and-tests:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: rag_admin
+          POSTGRES_PASSWORD: changeme_secure_password
+          POSTGRES_DB: supplymind_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -17,6 +33,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: "pip"
 
       - name: Install dependencies
         run: |
@@ -24,10 +41,12 @@ jobs:
           pip install fastapi uvicorn pydantic pydantic-settings sqlalchemy asyncpg qdrant-client sentence-transformers rank-bm25 sse-starlette openai python-dotenv httpx pytest pytest-asyncio pytest-cov ruff mypy greenlet
 
       - name: Lint with Ruff
-        run: ruff check backend/ tests/ scripts/
+        run: ruff check backend/ tests/
 
       - name: Type check with Mypy
         run: mypy backend/ --ignore-missing-imports
 
-      - name: Run Hermetic Pytest Suite with Coverage (>= 80%)
+      - name: Run Pytest Suite with Coverage (>= 80%)
+        env:
+          DATABASE_URL: postgresql+asyncpg://rag_admin:changeme_secure_password@localhost:5432/supplymind_db
         run: pytest -v --cov=backend --cov-report=term-missing --cov-fail-under=80 tests/

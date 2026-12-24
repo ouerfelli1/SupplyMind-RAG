@@ -1,7 +1,9 @@
 from collections.abc import AsyncGenerator
 from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
 from httpx import ASGITransport, AsyncClient
+
 from backend.app.core.database import get_db_session
 from backend.app.main import app, get_rag_engine
 from backend.app.schemas.chat import ChunkCitation
